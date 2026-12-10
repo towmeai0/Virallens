@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  documents    Document[]
+}
+
+model Document {
+  id               String            @id @default(cuid())
+  userId           String
+  title            String
+  currentVersionId String?           @unique
+  createdAt        DateTime          @default(now())
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions         DocumentVersion[]
+  chunks           Chunk[]
+
+  @@index([userId])
+}
+
+model DocumentVersion {
+  id            String   @id @default(cuid())
+  documentId    String
+  versionNumber Int
+  filename      String
+  rawText       String   @db.Text
+  createdAt     DateTime @default(now())
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunks        Chunk[]
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
+}
+
+model Chunk {
+  id         String                  @id @default(cuid())
+  versionId  String
+  documentId String
+  userId     String
+  content    String                  @db.Text
+  embedding  Unsupported("vector(1536)")?
+  pageNumber Int?
+  orderIndex Int
+  version    DocumentVersion         @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  document   Document                @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([documentId])
+  @@index([versionId])
+}

@@ -10,7 +10,12 @@
   "type": "commonjs",
   "private": "true",
   "devDependencies": {
-    "prisma": "^8.0.0-rc.42",
-    "typescript": "^7.0.2"
+    "@prisma/prisma7": "^7.10.1",
+    "prisma": "^7.10.1",
+    "typescript": "5.9"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^17.4.2"
   }
 }

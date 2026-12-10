@@ -16,6 +16,16 @@
     "packages/*"
   ],
   "allowScripts": {
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "prisma@7.10.1": true,
+    "prisma@8.0.0-rc.42": true,
+    "@prisma/engines@7.10.1": true
+  },
+  "devDependencies": {
+    "prisma": "^7.10.1"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "@prisma/orm-extension-pgvector": "^8.0.0-rc.28"
   }
 }

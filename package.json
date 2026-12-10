@@ -22,10 +22,12 @@
     "@prisma/engines@7.10.1": true
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "prisma": "^7.10.1"
   },
   "dependencies": {
     "@prisma/client": "^7.10.1",
-    "@prisma/orm-extension-pgvector": "^8.0.0-rc.28"
+    "@prisma/orm-extension-pgvector": "^8.0.0-rc.28",
+    "dotenv": "^18.0.10"
   }
 }

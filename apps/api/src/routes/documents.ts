@@ -16,8 +16,7 @@ const upload = multer({
 /**
  * POST /api/documents
  * multipart: file=<pdf>, title=<string>
- * Auth: req.userId is set by auth middleware (Step 6).
- * For now, accepts x-user-id header so we can test before auth is wired.
+ * Auth: req.userId is set by requireAuth middleware.
  */
 documentsRouter.post('/', upload.single('file'), async (req, res) => {
   try {
@@ -44,7 +43,7 @@ documentsRouter.post('/', upload.single('file'), async (req, res) => {
       return res.status(400).json({ error: 'no extractable text in PDF' });
     }
 
-    // 3. Embed in batches (Gemini has per-request limits).
+    // 3. Embed in batches (provider has per-request input limits).
     const BATCH = 20;
     const embeddings: number[][] = [];
     for (let i = 0; i < chunks.length; i += BATCH) {
@@ -104,5 +103,35 @@ documentsRouter.post('/', upload.single('file'), async (req, res) => {
   } catch (err: any) {
     console.error('upload error', err);
     return res.status(500).json({ error: err?.message ?? 'upload failed' });
+  }
+});
+
+/**
+ * DELETE /api/documents/:id
+ * Hard-delete a document owned by the caller. The Prisma schema's
+ * onDelete: Cascade removes the document's versions and chunks — and because
+ * the embedding vector is a column on Chunk, the vectors are removed too.
+ */
+documentsRouter.delete('/:id', async (req, res) => {
+  try {
+    const userId = (req as any).userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'missing user' });
+    }
+
+    const doc = await prisma.document.findFirst({
+      where: { id: req.params.id, userId },
+      select: { id: true },
+    });
+    if (!doc) {
+      return res.status(404).json({ error: 'not found' });
+    }
+
+    await prisma.document.delete({ where: { id: doc.id } });
+
+    return res.json({ ok: true, deleted: doc.id });
+  } catch (err: any) {
+    console.error('delete error', err);
+    return res.status(500).json({ error: err?.message ?? 'delete failed' });
   }
 });

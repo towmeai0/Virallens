@@ -10,6 +10,7 @@ export default function ChatPage() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
   const [response, setResponse] = useState<ChatResponse | null>(null);
@@ -43,6 +44,22 @@ export default function ChatPage() {
       setError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function removeDoc(d: Doc) {
+    if (!confirm(`Delete "${d.title}"? This cannot be undone.`)) return;
+    setError(null);
+    setDeletingId(d.id);
+    try {
+      await api(`/documents/${d.id}`, { method: 'DELETE' });
+      // Clear any answer that may cite the deleted document.
+      setResponse(null);
+      await loadDocs();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -105,7 +122,17 @@ export default function ChatPage() {
           {docs.length > 0 && (
             <ul className="text-sm text-gray-700 space-y-1">
               {docs.map((d) => (
-                <li key={d.id}>📄 {d.title}</li>
+                <li key={d.id} className="flex items-center justify-between gap-2">
+                  <span>📄 {d.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeDoc(d)}
+                    disabled={deletingId === d.id}
+                    className="text-xs text-red-600 hover:underline disabled:opacity-50"
+                  >
+                    {deletingId === d.id ? 'Deleting…' : 'Delete'}
+                  </button>
+                </li>
               ))}
             </ul>
           )}

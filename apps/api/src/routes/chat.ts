@@ -60,7 +60,27 @@ chatRouter.post('/', async (req, res) => {
         content: r.content,
       }));
 
-    // 3. Generate a grounded answer.
+    // 3. If nothing relevant was found, refuse *helpfully*: name the user's
+    //    documents so they know what they can ask about.
+    if (context.length === 0) {
+      const docs = await prisma.document.findMany({
+        where: { userId },
+        select: { title: true },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      });
+
+      const answer =
+        docs.length === 0
+          ? "You haven't uploaded any documents yet. Upload a PDF and I'll answer questions about it."
+          : `I couldn't find anything about that in your documents, so I don't want to guess. ` +
+            `I can answer questions about: ${docs.map((d) => `“${d.title}”`).join(', ')}. ` +
+            `Try rephrasing your question around one of those topics, or upload a document that covers it.`;
+
+      return res.json({ answer, citations: [], matches: [] });
+    }
+
+    // 4. Generate a grounded answer.
     const { answer, citations } = await generateAnswer(question, context);
 
     return res.json({

@@ -17,5 +17,36 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: virallens-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/virallens"
+      OPENAI_API_KEY: "${OPENAI_API_KEY}"
+      JWT_SECRET: "${JWT_SECRET:-dev-only-change-me}"
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: "http://api:4000"
+    container_name: virallens-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_URL: "http://api:4000"
+      NODE_ENV: "production"
+    ports:
+      - "3000:3000"
 volumes:
   pgdata:

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import multer from 'multer';
 import { extractText, getDocumentProxy } from 'unpdf';
 import { prisma } from '../lib/prisma.js';
-import { embedTexts, EMBEDDING_DIM } from '../lib/gemini.js';
+
+import { embedTexts, EMBEDDING_DIM } from '../lib/openai.js';
 import { chunkPages } from '../lib/chunk.js';
 
 export const documentsRouter = Router();
@@ -20,7 +21,7 @@ const upload = multer({
  */
 documentsRouter.post('/', upload.single('file'), async (req, res) => {
   try {
-    const userId = (req as any).userId ?? req.header('x-user-id');
+    const userId = (req as any).userId;
     if (!userId) {
       return res.status(401).json({ error: 'missing user' });
     }

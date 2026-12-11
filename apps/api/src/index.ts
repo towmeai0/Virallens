@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { documentsRouter } from './routes/documents.js';
 import { authRouter } from './routes/auth.js';
+import { requireAuth } from './middleware/auth.js';
 
 const app = express();
 
@@ -14,7 +15,7 @@ app.use(cookieParser());
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 app.use('/api/auth', authRouter);
-app.use('/api/documents', documentsRouter);
+app.use('/api/documents', requireAuth, documentsRouter);
 
 const port = Number(process.env.PORT ?? 4000);
 app.listen(port, () => {

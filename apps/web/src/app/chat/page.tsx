@@ -82,91 +82,168 @@ export default function ChatPage() {
     }
   }
 
+  const spinner = (
+    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
+      <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="opacity-75" />
+    </svg>
+  );
+
   return (
-    <main className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-gray-900">Chat with your documents</h1>
+    <main className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
+      <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/80 backdrop-blur">
+        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-900 text-white text-sm">💬</span>
+            <h1 className="text-lg font-semibold text-gray-900">Chat with your documents</h1>
+          </div>
           <button
             onClick={async () => { await api('/auth/logout', { method: 'POST' }); router.push('/'); }}
-            className="text-sm text-gray-600 underline"
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 transition"
           >
             Log out
           </button>
-        </header>
+        </div>
+      </header>
 
-        <section className="bg-white rounded-xl shadow p-4 space-y-3">
-          <h2 className="font-medium text-gray-900">Upload a PDF</h2>
-          <form onSubmit={upload} className="flex flex-wrap items-center gap-3">
-            <input
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="text-sm"
-            />
-            <input
-              type="text"
-              placeholder="Title (optional)"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="border rounded-lg px-3 py-1.5 text-sm text-gray-900"
-            />
-            <button
-              type="submit"
-              disabled={!file || uploading}
-              className="bg-gray-900 text-white text-sm rounded-lg px-4 py-1.5 disabled:opacity-50"
+      <div className="max-w-3xl mx-auto space-y-6 p-4 pt-6">
+        {/* Step 1: Upload */}
+        <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+          <div>
+            <h2 className="font-semibold text-gray-900">1. Upload a PDF</h2>
+            <p className="text-sm text-gray-500">Add a document, then ask questions about it below.</p>
+          </div>
+
+          <form onSubmit={upload} className="space-y-3">
+            <label
+              className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
+                file ? 'border-gray-900 bg-gray-50' : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+              }`}
             >
-              {uploading ? 'Uploading…' : 'Upload'}
-            </button>
+              <span className="text-2xl">{file ? '📄' : '⬆️'}</span>
+              <span className="text-sm font-medium text-gray-900">
+                {file ? file.name : 'Click to choose a PDF'}
+              </span>
+              <span className="text-xs text-gray-500">
+                {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : 'PDF files only'}
+              </span>
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="hidden"
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                type="text"
+                placeholder="Title (optional)"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="flex-1 min-w-[180px] border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900"
+              />
+              <button
+                type="submit"
+                disabled={!file || uploading}
+                className="inline-flex items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-lg px-5 py-2 hover:bg-gray-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {uploading && spinner}
+                {uploading ? 'Uploading…' : 'Upload'}
+              </button>
+            </div>
           </form>
-          {docs.length > 0 && (
-            <ul className="text-sm text-gray-700 space-y-1">
-              {docs.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-2">
-                  <span>📄 {d.title}</span>
-                  <button
-                    type="button"
-                    onClick={() => removeDoc(d)}
-                    disabled={deletingId === d.id}
-                    className="text-xs text-red-600 hover:underline disabled:opacity-50"
+
+          <div className="border-t border-gray-100 pt-4">
+            <h3 className="text-sm font-medium text-gray-700 mb-2">
+              Your documents {docs.length > 0 && <span className="text-gray-400">({docs.length})</span>}
+            </h3>
+            {docs.length === 0 ? (
+              <p className="rounded-lg bg-gray-50 px-3 py-4 text-center text-sm text-gray-500">
+                No documents yet. Upload a PDF to get started.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {docs.map((d) => (
+                  <li
+                    key={d.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800"
                   >
-                    {deletingId === d.id ? 'Deleting…' : 'Delete'}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span>📄</span>
+                      <span className="truncate">{d.title}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeDoc(d)}
+                      disabled={deletingId === d.id}
+                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50"
+                    >
+                      {deletingId === d.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
 
-        <section className="bg-white rounded-xl shadow p-4 space-y-3">
-          <h2 className="font-medium text-gray-900">Ask a question</h2>
+        {/* Step 2: Ask */}
+        <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+          <div>
+            <h2 className="font-semibold text-gray-900">2. Ask a question</h2>
+            <p className="text-sm text-gray-500">Answers come with sources from your documents.</p>
+          </div>
+
           <form onSubmit={ask} className="flex gap-3">
             <input
               type="text"
               placeholder="e.g. What is this document about?"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              className="flex-1 border rounded-lg px-3 py-2 text-sm text-gray-900"
+              className="flex-1 border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900"
             />
             <button
               type="submit"
               disabled={asking || !question.trim()}
-              className="bg-gray-900 text-white text-sm rounded-lg px-4 py-2 disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-gray-900 text-white text-sm font-medium rounded-lg px-5 py-2.5 hover:bg-gray-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
+              {asking && spinner}
               {asking ? 'Thinking…' : 'Ask'}
             </button>
           </form>
 
+          {asking && (
+            <div className="space-y-2 animate-pulse" aria-live="polite">
+              <div className="h-3 w-full rounded bg-gray-200" />
+              <div className="h-3 w-11/12 rounded bg-gray-200" />
+              <div className="h-3 w-2/3 rounded bg-gray-200" />
+            </div>
+          )}
+
           {response && (
-            <div className="space-y-3">
-              <p className="text-gray-900 whitespace-pre-wrap">{response.answer}</p>
+            <div className="space-y-4">
+              <div className="rounded-xl bg-gray-50 border border-gray-200 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Answer</h3>
+                <p className="text-gray-900 leading-relaxed whitespace-pre-wrap">{response.answer}</p>
+              </div>
+
               {response.citations.length > 0 && (
-                <div className="border-t pt-3">
-                  <h3 className="text-sm font-medium text-gray-700 mb-1">Sources</h3>
-                  <ul className="text-xs text-gray-600 space-y-1">
+                <div>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Sources</h3>
+                  <ul className="space-y-2">
                     {response.citations.map((c, i) => (
-                      <li key={c.chunkId}>
-                        <span className="font-medium">[Source {i + 1}]</span> page {c.pageNumber ?? '?'} — “{c.snippet}…”
+                      <li
+                        key={c.chunkId}
+                        className="rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-600"
+                      >
+                        <div className="mb-1 flex items-center gap-2">
+                          <span className="rounded bg-gray-900 px-1.5 py-0.5 font-medium text-white">
+                            Source {i + 1}
+                          </span>
+                          <span className="text-gray-500">Page {c.pageNumber ?? '?'}</span>
+                        </div>
+                        <p className="italic">“{c.snippet}…”</p>
                       </li>
                     ))}
                   </ul>
@@ -176,7 +253,11 @@ export default function ChatPage() {
           )}
         </section>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
       </div>
     </main>
   );

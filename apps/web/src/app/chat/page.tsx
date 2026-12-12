@@ -11,6 +11,7 @@ export default function ChatPage() {
   const [title, setTitle] = useState('');
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [versioningId, setVersioningId] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
   const [response, setResponse] = useState<ChatResponse | null>(null);
@@ -53,13 +54,29 @@ export default function ChatPage() {
     setDeletingId(d.id);
     try {
       await api(`/documents/${d.id}`, { method: 'DELETE' });
-      // Clear any answer that may cite the deleted document.
       setResponse(null);
       await loadDocs();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function uploadVersion(d: Doc, f: File) {
+    setError(null);
+    setVersioningId(d.id);
+    try {
+      const form = new FormData();
+      form.append('file', f);
+      await api(`/documents/${d.id}/versions`, { method: 'POST', body: form });
+      // Clear any answer that may cite the old version.
+      setResponse(null);
+      await loadDocs();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Version upload failed');
+    } finally {
+      setVersioningId(null);
     }
   }
 
@@ -173,14 +190,30 @@ export default function ChatPage() {
                       <span>📄</span>
                       <span className="truncate">{d.title}</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => removeDoc(d)}
-                      disabled={deletingId === d.id}
-                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50"
-                    >
-                      {deletingId === d.id ? 'Deleting…' : 'Delete'}
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <label className="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 transition">
+                        {versioningId === d.id ? 'Uploading…' : 'New version'}
+                        <input
+                          type="file"
+                          accept="application/pdf"
+                          className="hidden"
+                          disabled={versioningId === d.id}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) uploadVersion(d, f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removeDoc(d)}
+                        disabled={deletingId === d.id}
+                        className="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 transition disabled:opacity-50"
+                      >
+                        {deletingId === d.id ? 'Deleting…' : 'Delete'}
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
